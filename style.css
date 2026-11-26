@@ -1576,34 +1576,73 @@ input[type="range"].adj-range {
   gap: 8px;
 }
 
+.hist-toggle-btn,
 .hist-log-btn {
   width: auto;
   height: 22px;
   padding: 0 8px;
-  font-size: 10px;
+  font-size: 10.5px;
+}
+
+.hist-close-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Dolny panel histogramu (pod kanwą) */
+.hist-dock {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-color);
+}
+
+.hist-dock[hidden] {
+  display: none;
+}
+
+.hist-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.hist-dock-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hist-channel-row {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr 0.7fr 0.7fr 0.7fr;
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
   padding: 2px;
-  margin-bottom: 8px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 7px;
 }
 
 .hist-channel-row .btn-mini {
   width: auto;
-  height: 24px;
+  height: 22px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 5px;
   font-size: 11px;
 }
 
 .hist-channel-row .btn-mini.active,
 .hist-log-btn.active,
+.hist-toggle-btn.active,
 .hist-ops .btn-mini.active,
 .hist-auto-row .btn-mini.active {
   border-color: var(--accent-primary);
@@ -1613,18 +1652,47 @@ input[type="range"].adj-range {
 
 .hist-channel-row .btn-mini:focus-visible,
 .hist-auto-row .btn-mini:focus-visible,
-.hist-log-btn:focus-visible {
+.hist-log-btn:focus-visible,
+.hist-toggle-btn:focus-visible,
+.hist-close-btn:focus-visible {
   outline: 2px solid var(--accent-hover);
   outline-offset: 1px;
 }
 
-.hist-ops {
-  grid-template-columns: repeat(2, 1fr);
+.hist-dock-charts {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
-.hist-ops .btn-mini {
-  width: auto;
-  height: 28px;
+.hist-chart-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hist-chart-card[hidden] {
+  display: none;
+}
+
+.hist-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.hist-chart-title {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.hist-chart-title-after {
+  color: #fbbf24;
 }
 
 .hist-canvas {
@@ -1637,20 +1705,33 @@ input[type="range"].adj-range {
 }
 
 .hist-stats {
-  margin-top: 6px;
   font-family: ui-monospace, monospace;
   font-size: 11px;
-  line-height: 1.4;
-  color: var(--text-main);
-  white-space: pre-line;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .hist-hover {
-  margin-top: 2px;
-  margin-bottom: 8px;
+  flex: 1;
+  text-align: right;
   font-family: ui-monospace, monospace;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Przyciski operacji w prawym panelu */
+.hist-ops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hist-ops .btn-mini {
+  width: 100%;
+  height: 28px;
 }
 
 .hist-auto-box[hidden] {
@@ -1659,17 +1740,20 @@ input[type="range"].adj-range {
 
 .hist-auto-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
 .hist-auto-row .btn-mini {
-  width: auto;
+  width: 100%;
   height: 30px;
 }
 
 @media (max-width: 760px) {
   .img-preview-actions {
     grid-template-columns: 1fr;
+  }
+  .hist-dock-charts {
+    flex-direction: column;
   }
 }

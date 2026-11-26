@@ -237,6 +237,42 @@
             <canvas id="canvas-overlay"></canvas>
           </div>
         </div>
+
+        <!-- DOLNY PANEL HISTOGRAMU (ukryty, gdy nieużywany) -->
+        <section id="hist-dock" class="hist-dock" aria-label="Histogram obrazu" hidden>
+          <div class="hist-dock-bar">
+            <div class="hist-dock-left">
+              <div class="hist-channel-row" role="group" aria-label="Widok histogramu">
+                <button type="button" class="btn-mini active" data-hist-channel="gray" title="Histogram jasności">Jasność</button>
+                <button type="button" class="btn-mini" data-hist-channel="rgb" title="Wspólny histogram kanałów R, G i B">RGB</button>
+                <button type="button" class="btn-mini" data-hist-channel="r" title="Histogram kanału czerwonego">R</button>
+                <button type="button" class="btn-mini" data-hist-channel="g" title="Histogram kanału zielonego">G</button>
+                <button type="button" class="btn-mini" data-hist-channel="b" title="Histogram kanału niebieskiego">B</button>
+              </div>
+              <button type="button" id="btn-hist-log" class="btn-mini hist-log-btn" title="Przełącz skalę liniową / logarytmiczną" aria-pressed="false">Log</button>
+            </div>
+            <div id="hist-hover" class="hist-hover"></div>
+            <button type="button" id="btn-hist-close" class="btn-mini hist-close-btn" title="Ukryj panel histogramu" aria-label="Ukryj panel histogramu">×</button>
+          </div>
+
+          <div class="hist-dock-charts">
+            <div class="hist-chart-card">
+              <div class="hist-chart-head">
+                <span id="hist-before-title" class="hist-chart-title">Histogram</span>
+                <span id="hist-stats" class="hist-stats"></span>
+              </div>
+              <canvas id="hist-canvas" class="hist-canvas" aria-label="Wykres histogramu"></canvas>
+            </div>
+
+            <div id="hist-after-card" class="hist-chart-card" hidden>
+              <div class="hist-chart-head">
+                <span class="hist-chart-title hist-chart-title-after">Po operacji</span>
+                <span id="hist-stats-after" class="hist-stats"></span>
+              </div>
+              <canvas id="hist-canvas-after" class="hist-canvas" aria-label="Wykres histogramu po operacji"></canvas>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- PRAWY PANEL BOCZNY (KOLORY + ROZMIAR) -->
@@ -341,21 +377,8 @@
         <div class="sidebar-section" id="section-histogram">
           <div class="sidebar-header hist-header-row">
             <span>Histogram i binaryzacja</span>
-            <button type="button" id="btn-hist-log" class="btn-mini hist-log-btn" title="Przełącz skalę liniową / logarytmiczną" aria-pressed="false">Log</button>
+            <button type="button" id="btn-hist-toggle" class="btn-mini hist-toggle-btn" title="Pokaż lub ukryj dolny panel z wykresem" aria-pressed="false">Wykres</button>
           </div>
-
-          <div class="hist-channel-row" role="group" aria-label="Widok histogramu">
-            <button type="button" class="btn-mini active" data-hist-channel="gray" title="Histogram jasności">Jasność</button>
-            <button type="button" class="btn-mini" data-hist-channel="rgb" title="Wspólny histogram kanałów R, G i B">RGB</button>
-            <button type="button" class="btn-mini" data-hist-channel="r" title="Histogram kanału czerwonego">R</button>
-            <button type="button" class="btn-mini" data-hist-channel="g" title="Histogram kanału zielonego">G</button>
-            <button type="button" class="btn-mini" data-hist-channel="b" title="Histogram kanału niebieskiego">B</button>
-          </div>
-
-          <canvas id="hist-canvas" class="hist-canvas" aria-label="Wykres histogramu"></canvas>
-
-          <div id="hist-stats" class="hist-stats"></div>
-          <div id="hist-hover" class="hist-hover">Najedź na wykres, aby odczytać słupek.</div>
 
           <div class="adj-ops hist-ops" role="group" aria-label="Operacje na histogramie">
             <button type="button" class="btn-mini" data-hist-op="manual" title="Progowanie ręczne z linią na wykresie">Próg ręczny</button>
@@ -383,8 +406,6 @@
                 <button type="button" class="btn-mini active" data-hist-auto="otsu">Otsu: <strong id="hist-auto-otsu-val">–</strong></button>
               </div>
             </div>
-
-            <div id="hist-formula" class="adj-formula"></div>
           </div>
         </div>
 
@@ -791,5 +812,5 @@
   <script src="js/histogramPanel.js"></script>
   <script src="js/ui.js"></script>
   <script src="app.js"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a60a084f0c832761',t:'MTc5NTcwODA1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a60a084f0c832761',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

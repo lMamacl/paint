@@ -1,23 +1,23 @@
 /**
  * js/histogramPanel.js
- * Sekcja „Histogram i binaryzacja” w prawym panelu bocznym (Ćwiczenie 6):
- *  - wykres słupkowy jasności oraz kanałów R, G, B (z opcją skali logarytmicznej),
- *  - statystyki (min, max, średnia) oraz odczyt słupka pod kursorem,
- *  - progowanie ręczne (suwak + znacznik na wykresie),
- *  - automatyczny dobór progu: średnia jasność oraz metoda Otsu (oba znaczniki i przełącznik podglądu),
- *  - rozciąganie i wyrównywanie histogramu (wykres przed/po na jednym płótnie i podgląd na overlay).
- *
- * Korzysta ze wspólnej sesji podglądu PaintCompareView (owner: 'histogram'), więc „Zastosuj”,
- * „Anuluj”, Ctrl+Z i unieważnianie przy zmianie rozmiaru działają tak samo jak w Ćwiczeniach 4–5.
+ * Obsługa histogramu i binaryzacji (Ćwiczenie 6):
+ *  - przyciski operacji i suwak progu w prawym panelu bocznym,
+ *  - dolny panel z wykresem pod kanwą (ukryty, gdy nieużywany; otwiera się automatycznie
+ *    przy wyborze operacji histogramowej lub ręcznie przyciskiem „Wykres”),
+ *  - dwa wykresy obok siebie („Przed” i „Po operacji”) przy rozciąganiu, wyrównywaniu
+ *    oraz aktywnym podglądzie korekcji/filtrów z Ćwiczeń 4–5.
  */
 window.PaintHistogramPanel = {
+  dockOpen: false,
   channel: 'gray',       // 'gray' | 'rgb' | 'r' | 'g' | 'b'
   logScale: false,
   op: null,              // null | 'manual' | 'auto' | 'stretch' | 'equalize'
   manualThreshold: 128,
   autoMethod: 'otsu',    // 'otsu' | 'mean'
   hoverBin: -1,
-  chartLayout: null,
+  hoverTarget: 'before', // 'before' | 'after'
+  layoutBefore: null,
+  layoutAfter: null,
   docHist: null,
   previewHist: null,
   source: null,
@@ -26,10 +26,17 @@ window.PaintHistogramPanel = {
 
   init() {
     this.els = {
+      dock: document.getElementById('hist-dock'),
+      toggleBtn: document.getElementById('btn-hist-toggle'),
+      closeBtn: document.getElementById('btn-hist-close'),
       canvas: document.getElementById('hist-canvas'),
+      canvasAfter: document.getElementById('hist-canvas-after'),
+      afterCard: document.getElementById('hist-after-card'),
+      beforeTitle: document.getElementById('hist-before-title'),
       logBtn: document.getElementById('btn-hist-log'),
       channelBtns: Array.from(document.querySelectorAll('[data-hist-channel]')),
       stats: document.getElementById('hist-stats'),
+      statsAfter: document.getElementById('hist-stats-after'),
       hover: document.getElementById('hist-hover'),
       opBtns: Array.from(document.querySelectorAll('[data-hist-op]')),
       controls: document.getElementById('hist-controls'),
@@ -39,10 +46,12 @@ window.PaintHistogramPanel = {
       autoBox: document.getElementById('hist-auto-box'),
       autoBtns: Array.from(document.querySelectorAll('[data-hist-auto]')),
       autoMeanVal: document.getElementById('hist-auto-mean-val'),
-      autoOtsuVal: document.getElementById('hist-auto-otsu-val'),
-      formula: document.getElementById('hist-formula')
+      autoOtsuVal: document.getElementById('hist-auto-otsu-val')
     };
-    if (!this.els.canvas) return;
+    if (!this.els.canvas || !this.els.dock) return;
+
+    this.els.toggleBtn.addEventListener('click', () => this.setDockOpen(!this.dockOpen));
+    this.els.closeBtn.addEventListener('click', () => this.setDockOpen(false));
 
     this.els.channelBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -81,24 +90,52 @@ window.PaintHistogramPanel = {
       });
     });
 
-    // Odczyt dokładnej pozycji słupka pod kursorem
-    this.els.canvas.addEventListener('mousemove', (e) => this.onCanvasMove(e));
-    this.els.canvas.addEventListener('mouseleave', () => {
+    // Odczyt dokładnej pozycji słupka pod kursorem na obu wykresach
+    this.bindHover(this.els.canvas, 'before');
+    this.bindHover(this.els.canvasAfter, 'after');
+
+    // Odświeżanie po każdej zmianie dokumentu (także po narzędziach i Ćw. 4–5)
+    window.addEventListener('paint:historychange', () => this.refreshFromCanvas());
+    window.addEventListener('paint:dimensionschange', () => this.refreshFromCanvas());
+    window.addEventListener('paint:previewstate', (e) => this.onPreviewState(e.detail));
+    window.addEventListener('resize', () => {
+      if (this.dockOpen) this.draw();
+    });
+
+    this.syncButtons();
+  },
+
+  bindHover(canvas, target) {
+    if (!canvas) return;
+    canvas.addEventListener('mousemove', (e) => {
+      const lay = target === 'after' ? this.layoutAfter : this.layoutBefore;
+      if (!lay || !window.PaintHistogramChart) return;
+      const rect = canvas.getBoundingClientRect();
+      const bin = window.PaintHistogramChart.binFromX(e.clientX - rect.left, lay);
+      if (bin !== this.hoverBin || this.hoverTarget !== target) {
+        this.hoverBin = bin;
+        this.hoverTarget = target;
+        this.updateHoverText();
+        this.draw();
+      }
+    });
+    canvas.addEventListener('mouseleave', () => {
       if (this.hoverBin !== -1) {
         this.hoverBin = -1;
         this.updateHoverText();
         this.draw();
       }
     });
+  },
 
-    // Odświeżanie po każdej zmianie dokumentu (także po narzędziach i Ćw. 4–5)
-    window.addEventListener('paint:historychange', () => this.refreshFromCanvas());
-    window.addEventListener('paint:dimensionschange', () => this.refreshFromCanvas());
-    window.addEventListener('paint:previewstate', (e) => this.onPreviewState(e.detail));
-    window.addEventListener('resize', () => this.draw());
-
+  setDockOpen(open) {
+    this.dockOpen = !!open;
+    this.els.dock.hidden = !this.dockOpen;
     this.syncButtons();
-    this.refreshFromCanvas();
+    if (this.dockOpen) {
+      if (!this.docHist) this.refreshFromCanvas();
+      else this.draw();
+    }
   },
 
   // ───────────────────────── odczyt dokumentu i sesja ─────────────────────────
@@ -108,22 +145,22 @@ window.PaintHistogramPanel = {
     const { mainCanvas, mainCtx } = window.PaintCanvas;
     const img = mainCtx.getImageData(0, 0, mainCanvas.width, mainCanvas.height);
     this.docHist = window.PaintHistogramOps.computeHistograms(img);
-    this.draw();
+    if (this.dockOpen) this.draw();
   },
 
   onPreviewState(detail) {
     const own = detail.active && detail.owner === 'histogram';
     if (!own && this.op) this.resetOp();
 
-    // Histogram „po” ma sens dla rozciągania, wyrównywania i podglądów z Ćw. 4–5.
-    // Dla binaryzacji (manual/auto) wynik jest tylko czarno-biały, więc go nie rysujemy.
+    // Drugi wykres („Po operacji”) pokazujemy dla rozciągania, wyrównywania i podglądów z Ćw. 4–5.
+    // Dla binaryzacji (0/255) nie ma sensu rysować osobnego histogramu dwusłupkowego.
     const useful = detail.active && this.op !== 'manual' && this.op !== 'auto';
     if (useful && window.PaintCompareView && window.PaintCompareView.previewImage) {
       this.previewHist = window.PaintHistogramOps.computeHistograms(window.PaintCompareView.previewImage);
     } else {
       this.previewHist = null;
     }
-    this.draw();
+    if (this.dockOpen) this.draw();
   },
 
   selectOp(opId) {
@@ -135,13 +172,14 @@ window.PaintHistogramPanel = {
     this.source = mainCtx.getImageData(0, 0, mainCanvas.width, mainCanvas.height);
     this.docHist = window.PaintHistogramOps.computeHistograms(this.source);
     this.op = opId;
-    this.channel = 'gray'; // progi i normalizacja dotyczą jasności, nie pojedynczego kanału
+    this.channel = 'gray'; // progi i normalizacja dotyczą jasności
 
     if (opId === 'manual') {
       this.els.threshSlider.value = String(this.manualThreshold);
       this.els.threshNumber.value = String(this.manualThreshold);
     }
 
+    if (!this.dockOpen) this.setDockOpen(true);
     this.showControls();
     this.renderOp();
   },
@@ -203,23 +241,19 @@ window.PaintHistogramPanel = {
     this.syncButtons();
   },
 
-  // ───────────────────────── rysowanie wykresu i statystyk ─────────────────────────
+  // ───────────────────────── rysowanie wykresów i statystyk ─────────────────────────
 
   showControls() {
-    const formulas = {
-      manual: 'Y ≥ T → biały (255), inaczej czarny (0).',
-      auto: 'Próg średniej jasności i metoda Otsu (maksymalizacja wariancji międzyklasowej). Kliknij próg, aby zobaczyć jego binaryzację; oba są zaznaczone na histogramie.',
-      stretch: 'v′ = (v − min) · 255 / (max − min) w skali szarości. Półprzezroczyste żółte słupki = histogram po operacji.',
-      equalize: 'v′ = (cdf[v] − cdfMin) · 255 / (N − cdfMin) w skali szarości. Półprzezroczyste żółte słupki = histogram po operacji.'
-    };
-    this.els.controls.hidden = false;
+    const hasControls = this.op === 'manual' || this.op === 'auto';
+    this.els.controls.hidden = !hasControls;
     this.els.manualBox.hidden = this.op !== 'manual';
     this.els.autoBox.hidden = this.op !== 'auto';
-    this.els.formula.textContent = formulas[this.op] || '';
     this.syncButtons();
   },
 
   syncButtons() {
+    this.els.toggleBtn.classList.toggle('active', this.dockOpen);
+    this.els.toggleBtn.setAttribute('aria-pressed', String(this.dockOpen));
     this.els.channelBtns.forEach((btn) => {
       const active = btn.dataset.histChannel === this.channel;
       btn.classList.toggle('active', active);
@@ -239,26 +273,27 @@ window.PaintHistogramPanel = {
     });
   },
 
+  buildSeries(histData, isAfter) {
+    const C = window.PaintHistogramChart.COLORS;
+    if (this.channel === 'rgb') {
+      return [
+        { hist: histData.r, color: C.r },
+        { hist: histData.g, color: C.g },
+        { hist: histData.b, color: C.b }
+      ];
+    }
+    const colorMap = { gray: isAfter ? C.preview : C.gray, r: C.r, g: C.g, b: C.b };
+    return [{ hist: histData[this.channel], color: colorMap[this.channel] }];
+  },
+
   draw() {
-    if (!this.docHist || !window.PaintHistogramChart) return;
+    if (!this.dockOpen || !this.docHist || !window.PaintHistogramChart) return;
     const Chart = window.PaintHistogramChart;
     const C = Chart.COLORS;
-    const series = [];
+    const showAfter = !!this.previewHist;
 
-    if (this.channel === 'rgb') {
-      series.push({ hist: this.docHist.r, color: C.r });
-      series.push({ hist: this.docHist.g, color: C.g });
-      series.push({ hist: this.docHist.b, color: C.b });
-    } else {
-      const colorMap = { gray: C.gray, r: C.r, g: C.g, b: C.b };
-      series.push({ hist: this.docHist[this.channel], color: colorMap[this.channel] });
-    }
-
-    // Gdy aktywny jest podgląd (poza samą binaryzacją 0/255), rysujemy obrys histogramu „po”
-    if (this.previewHist) {
-      const key = this.channel === 'rgb' ? 'gray' : this.channel;
-      series.push({ hist: this.previewHist[key], color: C.previewFill });
-    }
+    this.els.afterCard.hidden = !showAfter;
+    this.els.beforeTitle.textContent = showAfter ? 'Przed' : 'Histogram';
 
     const markers = [];
     if (this.op === 'manual') {
@@ -270,14 +305,29 @@ window.PaintHistogramPanel = {
       markers.push({ value: tOtsu, color: C.preview, label: `Otsu = ${tOtsu}` });
     }
 
-    this.chartLayout = Chart.render(this.els.canvas, {
-      series,
+    const xLabel = this.channel === 'gray' ? 'jasność (0–255)' : `kanał ${this.channel.toUpperCase()} (0–255)`;
+
+    this.layoutBefore = Chart.render(this.els.canvas, {
+      series: this.buildSeries(this.docHist, false),
       logScale: this.logScale,
       additive: this.channel === 'rgb',
       markers,
       highlight: this.hoverBin,
-      xLabel: this.channel === 'gray' ? 'jasność (0–255)' : `kanał ${this.channel.toUpperCase()} (0–255)`
+      xLabel
     });
+
+    if (showAfter) {
+      this.layoutAfter = Chart.render(this.els.canvasAfter, {
+        series: this.buildSeries(this.previewHist, true),
+        logScale: this.logScale,
+        additive: this.channel === 'rgb',
+        markers: [],
+        highlight: this.hoverBin,
+        xLabel
+      });
+    } else {
+      this.layoutAfter = null;
+    }
 
     this.updateStatsText();
     this.updateHoverText();
@@ -288,44 +338,32 @@ window.PaintHistogramPanel = {
     const Ops = window.PaintHistogramOps;
     const key = this.channel === 'rgb' ? 'gray' : this.channel;
     const s = Ops.stats(this.docHist[key], this.docHist.total);
-    const prefix = this.previewHist ? 'Przed: ' : '';
-    let text = `${prefix}Min: ${s.min} · Max: ${s.max} · Śr: ${s.mean.toFixed(1)}`;
+    this.els.stats.textContent = `Min ${s.min} · Max ${s.max} · Śr ${s.mean.toFixed(1)}`;
 
     if (this.previewHist) {
       const ps = Ops.stats(this.previewHist[key], this.previewHist.total);
-      text += `\nPo: Min ${ps.min} · Max ${ps.max} · Śr ${ps.mean.toFixed(1)}`;
-    }
-    this.els.stats.textContent = text;
-  },
-
-  onCanvasMove(e) {
-    if (!this.chartLayout || !window.PaintHistogramChart) return;
-    const rect = this.els.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const bin = window.PaintHistogramChart.binFromX(x, this.chartLayout);
-    if (bin !== this.hoverBin) {
-      this.hoverBin = bin;
-      this.updateHoverText();
-      this.draw();
+      this.els.statsAfter.textContent = `Min ${ps.min} · Max ${ps.max} · Śr ${ps.mean.toFixed(1)}`;
+    } else {
+      this.els.statsAfter.textContent = '';
     }
   },
 
   updateHoverText() {
     if (this.hoverBin < 0 || !this.docHist) {
-      this.els.hover.textContent = 'Najedź na wykres, aby odczytać słupek.';
+      this.els.hover.textContent = '';
       return;
     }
     const v = this.hoverBin;
-    const total = this.docHist.total || 1;
+    const data = this.hoverTarget === 'after' && this.previewHist ? this.previewHist : this.docHist;
+    const total = data.total || 1;
+    const prefix = this.previewHist ? (this.hoverTarget === 'after' ? 'Po · ' : 'Przed · ') : '';
+
     if (this.channel === 'rgb') {
-      const r = this.docHist.r[v];
-      const g = this.docHist.g[v];
-      const b = this.docHist.b[v];
-      this.els.hover.textContent = `Poziom ${v}: R ${r} · G ${g} · B ${b}`;
+      this.els.hover.textContent = `${prefix}${v}: R ${data.r[v]} · G ${data.g[v]} · B ${data.b[v]}`;
     } else {
-      const count = this.docHist[this.channel][v];
+      const count = data[this.channel][v];
       const pct = ((count / total) * 100).toFixed(1);
-      this.els.hover.textContent = `Poziom ${v}: ${window.PaintHistogramChart.formatCount(count)} px (${pct}%)`;
+      this.els.hover.textContent = `${prefix}${v}: ${window.PaintHistogramChart.formatCount(count)} px (${pct}%)`;
     }
   }
 };
