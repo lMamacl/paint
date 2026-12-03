@@ -148,7 +148,6 @@ html, body {
   background-color: var(--accent-primary);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 2px 10px var(--accent-glow);
 }
 
 .btn-primary:hover {
@@ -1756,4 +1755,22 @@ input[type="range"].adj-range {
   .hist-dock-charts {
     flex-direction: column;
   }
+}
+
+/* Krzywa Béziera (Ćwiczenie 7) */
+#opt-bezier {
+  flex-wrap: wrap;
+}
+
+#opt-bezier .btn-mini {
+  width: auto;
+  height: 26px;
+  padding: 0 10px;
+}
+
+.bezier-info {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }

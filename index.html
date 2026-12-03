@@ -120,6 +120,16 @@
           </svg>
         </button>
 
+        <!-- Krzywa Béziera -->
+        <button class="tool-btn" data-tool="bezier" title="Krzywa Béziera – punkty kontrolne i edycja (C)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 18 C 6 6, 18 6, 20 18"/>
+            <circle cx="4" cy="18" r="2"/>
+            <circle cx="20" cy="18" r="2"/>
+            <circle cx="12" cy="7" r="1.5"/>
+          </svg>
+        </button>
+
         <div class="toolbar-separator"></div>
 
         <!-- Wiadro z farbą -->
@@ -225,6 +235,26 @@
               <input type="range" id="bucket-tol-slider" min="0" max="255" value="32">
               <span id="bucket-tol-val" class="control-val">32</span>
             </div>
+          </div>
+
+          <!-- Opcje: Krzywa Béziera (Ćwiczenie 7) -->
+          <div id="opt-bezier" class="opt-section" style="display: none;">
+            <div class="control-group">
+              <span class="control-label">Odcinki (N):</span>
+              <input type="range" id="bezier-segments-slider" min="1" max="200" value="50">
+              <span id="bezier-segments-val" class="control-val">50</span>
+            </div>
+            <div class="control-group">
+              <span class="control-label">Grubość:</span>
+              <input type="range" id="bezier-width-slider" min="1" max="50" value="4">
+              <span id="bezier-width-val" class="control-val">4px</span>
+            </div>
+            <button type="button" id="btn-bezier-polygon" class="btn-mini active" aria-pressed="true" title="Pokaż lub ukryj wielokąt kontrolny">Wielokąt</button>
+            <span id="bezier-info" class="bezier-info">Stopień: – · Punkty: 0</span>
+            <button type="button" id="btn-bezier-commit" class="btn-mini btn-primary" title="Utrwal krzywą na obrazie">Zatwierdź</button>
+            <button type="button" id="btn-bezier-clear" class="btn-mini" title="Usuń wszystkie punkty kontrolne">Wyczyść</button>
+            <button type="button" id="btn-bezier-save" class="btn-mini" title="Zapisz punkty do pliku tekstowego">Zapisz</button>
+            <button type="button" id="btn-bezier-load" class="btn-mini" title="Wczytaj punkty z pliku tekstowego">Wczytaj</button>
           </div>
         </div>
 
@@ -810,6 +840,8 @@
   <script src="js/histogramOps.js"></script>
   <script src="js/histogramChart.js"></script>
   <script src="js/histogramPanel.js"></script>
+  <script src="js/bezier.js"></script>
+  <script src="js/bezierEditor.js"></script>
   <script src="js/ui.js"></script>
   <script src="app.js"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a60a084f0c832761',t:'MTc5NTcwODA1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a60a084f0c832761',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>

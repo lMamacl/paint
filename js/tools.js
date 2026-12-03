@@ -56,6 +56,10 @@ window.PaintTools = {
    * Zdarzenie naciśnięcia przycisku myszy / wskaźnika.
    */
   onPointerDown(e, coords) {
+    if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
+      window.PaintBezierEditor.onPointerDown(e, coords);
+      return;
+    }
     if (e.button !== 0 && e.button !== 2) return; // LPM (0) lub PPM (2)
     this.currentButton = e.button;
     this.isDrawing = true;
@@ -138,6 +142,10 @@ window.PaintTools = {
    * Zdarzenie ruchu myszy ze wciśniętym przyciskiem.
    */
   onPointerMove(e, coords) {
+    if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
+      window.PaintBezierEditor.onPointerMove(e, coords);
+      return;
+    }
     if (!this.isDrawing) return;
 
     const tool = window.PaintState.currentTool;
@@ -170,6 +178,10 @@ window.PaintTools = {
    * oraz zatwierdzenie transakcji historii przyrostowej.
    */
   onPointerUp(e, coords) {
+    if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
+      window.PaintBezierEditor.onPointerUp();
+      return;
+    }
     if (!this.isDrawing) return;
     this.isDrawing = false;
 
@@ -282,6 +294,10 @@ window.PaintTools = {
    * Wycofuje rozpoczęty ślad ołówka/gumki i czyści nakładkę podglądu.
    */
   cancelGesture() {
+    if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
+      window.PaintBezierEditor.cancelDrag();
+      return;
+    }
     if (!this.isDrawing) return;
     this.isDrawing = false;
     window.PaintCanvas.clearOverlay();

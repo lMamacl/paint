@@ -40,6 +40,9 @@ window.PaintUI = {
 
     // Ćwiczenie 6: histogram, binaryzacja (ręczna, średnia, Otsu) i normalizacja
     if (window.PaintHistogramPanel) window.PaintHistogramPanel.init();
+
+    // Ćwiczenie 7: edytor krzywej Béziera
+    if (window.PaintBezierEditor) window.PaintBezierEditor.init();
   },
 
   /**
@@ -79,12 +82,14 @@ window.PaintUI = {
     const optLine = document.getElementById('opt-line');
     const optShape = document.getElementById('opt-shape');
     const optBucket = document.getElementById('opt-bucket');
+    const optBezier = document.getElementById('opt-bezier');
 
     if (optPencil) optPencil.style.display = tool === 'pencil' ? 'flex' : 'none';
     if (optEraser) optEraser.style.display = tool === 'eraser' ? 'flex' : 'none';
     if (optLine) optLine.style.display = tool === 'line' ? 'flex' : 'none';
     if (optShape) optShape.style.display = (tool === 'rect' || tool === 'ellipse') ? 'flex' : 'none';
     if (optBucket) optBucket.style.display = tool === 'bucket' ? 'flex' : 'none';
+    if (optBezier) optBezier.style.display = tool === 'bezier' ? 'flex' : 'none';
 
     // Synchronizacja stanu kontrolek w widocznym panelu
     this.syncDashStyleUI(window.PaintState.lineDash);
@@ -100,7 +105,8 @@ window.PaintUI = {
       rect: 'Prostokąt',
       ellipse: 'Elipsa',
       bucket: 'Wiadro z farbą',
-      eyedropper: 'Pipeta'
+      eyedropper: 'Pipeta',
+      bezier: 'Krzywa Béziera'
     };
     if (labelEl) labelEl.textContent = names[tool] || tool;
   },
@@ -118,11 +124,11 @@ window.PaintUI = {
    * Synchronizuje suwaki grubości linii między narzędziami.
    */
   syncLineWidthUI(width) {
-    ['pencil-width-slider', 'line-width-slider', 'shape-width-slider'].forEach((id) => {
+    ['pencil-width-slider', 'line-width-slider', 'shape-width-slider', 'bezier-width-slider'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = width;
     });
-    ['pencil-width-val', 'line-width-val', 'shape-width-val'].forEach((id) => {
+    ['pencil-width-val', 'line-width-val', 'shape-width-val', 'bezier-width-val'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = `${width}px`;
     });
@@ -743,6 +749,13 @@ window.PaintUI = {
 
       const key = e.key.toLowerCase();
 
+      // Usuwanie punktu kontrolnego w edytorze krzywej Béziera (Delete)
+      if (e.key === 'Delete' && window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
+        e.preventDefault();
+        window.PaintBezierEditor.deleteSelected();
+        return;
+      }
+
       // Undo: Ctrl+Z
       if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) {
         e.preventDefault();
@@ -795,7 +808,8 @@ window.PaintUI = {
         o: 'ellipse',
         b: 'bucket',
         g: 'bucket',
-        i: 'eyedropper'
+        i: 'eyedropper',
+        c: 'bezier'
       };
 
       if (toolShortcuts[key]) {
@@ -820,7 +834,8 @@ window.PaintUI = {
       rect: 'Prostokąt – przeciągnij myszą; przytrzymaj Shift dla kwadratu (R)',
       ellipse: 'Elipsa – przeciągnij myszą; przytrzymaj Shift dla idealnego koła (O)',
       bucket: 'Wiadro z farbą – kliknij, aby wypełnić ciągły obszar kolorem (B)',
-      eyedropper: 'Pipeta – kliknij piksel: LPM ustawia aktywny kolor, PPM drugi; odczyt koloru jest na pasku stanu (I)'
+      eyedropper: 'Pipeta – kliknij piksel: LPM ustawia aktywny kolor, PPM drugi; odczyt koloru jest na pasku stanu (I)',
+      bezier: 'Krzywa Béziera – LPM dodaje/przeciąga punkt, PPM/Delete usuwa (C)'
     };
 
     hintEl.textContent = hints[tool] || '';
