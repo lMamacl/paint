@@ -130,6 +130,17 @@
           </svg>
         </button>
 
+        <!-- Przekształcenia 2D -->
+        <button class="tool-btn" data-tool="transform2d" title="Przekształcenia 2D – macierze jednorodne 3×3 (T)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18"/>
+            <path d="M3 12h18"/>
+            <path d="M12 3l-2.5 2.5M12 3l2.5 2.5"/>
+            <path d="M21 12l-2.5-2.5M21 12l-2.5 2.5"/>
+            <polygon points="15,9 19,9 17,5"/>
+          </svg>
+        </button>
+
         <div class="toolbar-separator"></div>
 
         <!-- Wiadro z farbą -->
@@ -307,6 +318,121 @@
 
       <!-- PRAWY PANEL BOCZNY (KOLORY + ROZMIAR) -->
       <aside class="sidebar">
+        <!-- Przekształcenia 2D (Ćwiczenie 8): widoczne przy aktywnym narzędziu Przekształcenia 2D -->
+        <div class="sidebar-section t2d-section" id="section-transform2d" hidden>
+          <div class="sidebar-header">Przekształcenia 2D</div>
+
+          <div class="t2d-sublabel">Figura początkowa</div>
+          <div class="t2d-btn-row" role="group" aria-label="Wybór figury">
+            <button type="button" class="btn-mini active" data-t2d-shape="triangle">Trójkąt</button>
+            <button type="button" class="btn-mini" data-t2d-shape="rectangle">Prostokąt</button>
+            <button type="button" class="btn-mini" data-t2d-shape="custom">Własny</button>
+          </div>
+          <div id="t2d-custom-hint" class="t2d-hint" hidden>Kliknij LPM na kanwie, aby dodać wierzchołki (PPM usuwa).</div>
+
+          <div class="t2d-sublabel">Rodzaj przekształcenia</div>
+          <div class="adj-ops" role="group" aria-label="Rodzaj przekształcenia 2D">
+            <button type="button" class="btn-mini active" data-t2d-type="translate">Przesunięcie</button>
+            <button type="button" class="btn-mini" data-t2d-type="scale">Skalowanie</button>
+            <button type="button" class="btn-mini" data-t2d-type="rotate">Obrót</button>
+            <button type="button" class="btn-mini" data-t2d-type="reflectX">Odbicie X</button>
+            <button type="button" class="btn-mini" data-t2d-type="reflectY">Odbicie Y</button>
+          </div>
+
+          <!-- Parametry: Przesunięcie -->
+          <div id="t2d-box-translate" class="t2d-params">
+            <div class="adj-row">
+              <label class="adj-label" for="t2d-tx-slider">tx</label>
+              <input type="number" id="t2d-tx-num" class="input-number cm-number" step="1" value="0">
+            </div>
+            <input type="range" id="t2d-tx-slider" class="adj-range" min="-300" max="300" step="1" value="0">
+            <div class="adj-row">
+              <label class="adj-label" for="t2d-ty-slider">ty</label>
+              <input type="number" id="t2d-ty-num" class="input-number cm-number" step="1" value="0">
+            </div>
+            <input type="range" id="t2d-ty-slider" class="adj-range" min="-300" max="300" step="1" value="0">
+          </div>
+
+          <!-- Parametry: Skalowanie -->
+          <div id="t2d-box-scale" class="t2d-params" hidden>
+            <div class="adj-row">
+              <label class="adj-label" for="t2d-sx-slider">sx</label>
+              <input type="number" id="t2d-sx-num" class="input-number cm-number" step="0.1" value="1">
+            </div>
+            <input type="range" id="t2d-sx-slider" class="adj-range" min="-3" max="3" step="0.1" value="1">
+            <div class="adj-row">
+              <label class="adj-label" for="t2d-sy-slider">sy</label>
+              <input type="number" id="t2d-sy-num" class="input-number cm-number" step="0.1" value="1">
+            </div>
+            <input type="range" id="t2d-sy-slider" class="adj-range" min="-3" max="3" step="0.1" value="1">
+          </div>
+
+          <!-- Parametry: Obrót -->
+          <div id="t2d-box-rotate" class="t2d-params" hidden>
+            <div class="adj-row">
+              <label class="adj-label" for="t2d-angle-slider">Kąt α (°)</label>
+              <input type="number" id="t2d-angle-num" class="input-number cm-number" step="1" value="0">
+            </div>
+            <input type="range" id="t2d-angle-slider" class="adj-range" min="-360" max="360" step="1" value="0">
+            <div class="t2d-hint">Kierunek: dodatni kąt α obraca przeciwnie do ruchu wskazówek zegara (CCW).</div>
+          </div>
+
+          <!-- Opis: Odbicie -->
+          <div id="t2d-box-reflect" class="t2d-params" hidden>
+            <div class="t2d-hint">Odbicie lustrzane względem wybranej osi układu współrzędnych.</div>
+          </div>
+
+          <!-- Punkt odniesienia (dla skalowania i obrotu) -->
+          <div id="t2d-box-pivot" class="t2d-pivot-box" hidden>
+            <div class="t2d-sublabel">Punkt odniesienia p = (px, py) · T(p)·M·T(−p)</div>
+            <div class="t2d-pivot-row">
+              <input type="number" id="t2d-px-num" class="input-number t2d-v-input" step="1" value="0" aria-label="Punkt odniesienia X">
+              <input type="number" id="t2d-py-num" class="input-number t2d-v-input" step="1" value="0" aria-label="Punkt odniesienia Y">
+              <button type="button" id="btn-t2d-pick-pivot" class="btn-mini" aria-pressed="false">Wskaż myszą</button>
+            </div>
+          </div>
+
+          <div class="t2d-actions">
+            <button type="button" id="btn-t2d-add-step" class="btn-full btn-primary">Dodaj do listy</button>
+            <div class="t2d-btn-row-2">
+              <button type="button" id="btn-t2d-undo-step" class="btn-full" disabled>Cofnij</button>
+              <button type="button" id="btn-t2d-reset" class="btn-full">Resetuj</button>
+            </div>
+          </div>
+
+          <div class="t2d-sublabel">Sekwencja przekształceń (od 1. do ostatniego)</div>
+          <div id="t2d-steps-list" class="t2d-steps-list"></div>
+
+          <div class="t2d-matrices">
+            <div>
+              <div class="t2d-sublabel">Macierz bieżąca 3×3</div>
+              <div id="t2d-current-matrix" class="t2d-matrix-grid"></div>
+            </div>
+            <div>
+              <div class="t2d-sublabel">Macierz wypadkowa 3×3</div>
+              <div id="t2d-total-matrix" class="t2d-matrix-grid"></div>
+            </div>
+          </div>
+
+          <div class="t2d-vertices-head">
+            <span class="t2d-sublabel">Wierzchołki (oryginał → wynik)</span>
+            <button type="button" id="btn-t2d-add-vertex" class="btn-mini" title="Dodaj wierzchołek">+ P</button>
+          </div>
+          <div class="t2d-table-wrap">
+            <table class="t2d-table">
+              <thead>
+                <tr>
+                  <th>P</th>
+                  <th>Oryginał (x, y)</th>
+                  <th>Wynik</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="t2d-vertices-body"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Sekcja Kolorów -->
         <div class="sidebar-section">
           <div class="sidebar-header">Kolory</div>
@@ -842,6 +968,8 @@
   <script src="js/histogramPanel.js"></script>
   <script src="js/bezier.js"></script>
   <script src="js/bezierEditor.js"></script>
+  <script src="js/transform2d.js"></script>
+  <script src="js/transform2dEditor.js"></script>
   <script src="js/ui.js"></script>
   <script src="app.js"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a60a084f0c832761',t:'MTc5NTcwODA1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a60a084f0c832761',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>

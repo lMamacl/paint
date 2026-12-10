@@ -43,6 +43,9 @@ window.PaintUI = {
 
     // Ćwiczenie 7: edytor krzywej Béziera
     if (window.PaintBezierEditor) window.PaintBezierEditor.init();
+
+    // Ćwiczenie 8: przekształcenia geometryczne 2D (macierze jednorodne 3×3)
+    if (window.PaintTransform2DEditor) window.PaintTransform2DEditor.init();
   },
 
   /**
@@ -106,7 +109,8 @@ window.PaintUI = {
       ellipse: 'Elipsa',
       bucket: 'Wiadro z farbą',
       eyedropper: 'Pipeta',
-      bezier: 'Krzywa Béziera'
+      bezier: 'Krzywa Béziera',
+      transform2d: 'Przekształcenia 2D'
     };
     if (labelEl) labelEl.textContent = names[tool] || tool;
   },
@@ -809,7 +813,8 @@ window.PaintUI = {
         b: 'bucket',
         g: 'bucket',
         i: 'eyedropper',
-        c: 'bezier'
+        c: 'bezier',
+        t: 'transform2d'
       };
 
       if (toolShortcuts[key]) {
@@ -835,7 +840,8 @@ window.PaintUI = {
       ellipse: 'Elipsa – przeciągnij myszą; przytrzymaj Shift dla idealnego koła (O)',
       bucket: 'Wiadro z farbą – kliknij, aby wypełnić ciągły obszar kolorem (B)',
       eyedropper: 'Pipeta – kliknij piksel: LPM ustawia aktywny kolor, PPM drugi; odczyt koloru jest na pasku stanu (I)',
-      bezier: 'Krzywa Béziera – LPM dodaje/przeciąga punkt, PPM/Delete usuwa (C)'
+      bezier: 'Krzywa Béziera – LPM dodaje/przeciąga punkt, PPM/Delete usuwa (C)',
+      transform2d: 'Przekształcenia 2D – układ matematyczny (środek = 0,0, oś Y w górę), przeciągnij punkt odniesienia lub kliknij własne wierzchołki (T)'
     };
 
     hintEl.textContent = hints[tool] || '';

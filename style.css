@@ -1774,3 +1774,199 @@ input[type="range"].adj-range {
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+/* Przekształcenia 2D (Ćwiczenie 8) */
+.t2d-section[hidden],
+.t2d-params[hidden],
+.t2d-pivot-box[hidden],
+.t2d-hint[hidden] {
+  display: none;
+}
+
+.t2d-section {
+  display: grid;
+  gap: 8px;
+}
+
+.t2d-sublabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.t2d-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.t2d-btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.t2d-btn-row .btn-mini,
+.t2d-pivot-row .btn-mini,
+.t2d-vertices-head .btn-mini {
+  width: auto;
+  height: 26px;
+  padding: 0 8px;
+}
+
+.t2d-btn-row .btn-mini.active,
+.t2d-pivot-row .btn-mini.active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: var(--accent-primary);
+  color: #f5f3ff;
+}
+
+.t2d-params {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.t2d-pivot-box {
+  display: grid;
+  gap: 5px;
+}
+
+.t2d-pivot-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 4px;
+  align-items: center;
+}
+
+.t2d-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.t2d-btn-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.t2d-steps-list {
+  display: grid;
+  gap: 4px;
+  max-height: 130px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.t2d-steps-empty {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.t2d-step-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  padding: 4px 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.t2d-step-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t2d-step-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.t2d-step-actions .btn-mini {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 11px;
+}
+
+.t2d-matrices {
+  display: grid;
+  gap: 6px;
+}
+
+.t2d-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  text-align: center;
+}
+
+.t2d-matrix-cell {
+  padding: 2px 3px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+
+.t2d-vertices-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.t2d-table-wrap {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.t2d-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+}
+
+.t2d-table th,
+.t2d-table td {
+  padding: 4px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.t2d-coord-inputs {
+  display: flex;
+  gap: 3px;
+}
+
+.input-number.t2d-v-input {
+  width: 48px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+.t2d-del-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}

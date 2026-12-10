@@ -60,6 +60,10 @@ window.PaintTools = {
       window.PaintBezierEditor.onPointerDown(e, coords);
       return;
     }
+    if (window.PaintState.currentTool === 'transform2d' && window.PaintTransform2DEditor) {
+      window.PaintTransform2DEditor.onPointerDown(e, coords);
+      return;
+    }
     if (e.button !== 0 && e.button !== 2) return; // LPM (0) lub PPM (2)
     this.currentButton = e.button;
     this.isDrawing = true;
@@ -146,6 +150,10 @@ window.PaintTools = {
       window.PaintBezierEditor.onPointerMove(e, coords);
       return;
     }
+    if (window.PaintState.currentTool === 'transform2d' && window.PaintTransform2DEditor) {
+      window.PaintTransform2DEditor.onPointerMove(e, coords);
+      return;
+    }
     if (!this.isDrawing) return;
 
     const tool = window.PaintState.currentTool;
@@ -180,6 +188,10 @@ window.PaintTools = {
   onPointerUp(e, coords) {
     if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
       window.PaintBezierEditor.onPointerUp();
+      return;
+    }
+    if (window.PaintState.currentTool === 'transform2d' && window.PaintTransform2DEditor) {
+      window.PaintTransform2DEditor.onPointerUp();
       return;
     }
     if (!this.isDrawing) return;
@@ -296,6 +308,10 @@ window.PaintTools = {
   cancelGesture() {
     if (window.PaintState.currentTool === 'bezier' && window.PaintBezierEditor) {
       window.PaintBezierEditor.cancelDrag();
+      return;
+    }
+    if (window.PaintState.currentTool === 'transform2d' && window.PaintTransform2DEditor) {
+      window.PaintTransform2DEditor.cancelDrag();
       return;
     }
     if (!this.isDrawing) return;
