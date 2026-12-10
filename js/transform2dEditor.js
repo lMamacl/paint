@@ -21,7 +21,7 @@ window.PaintTransform2DEditor = {
   vertices: [],          // oryginalne wierzchołki [{x, y}] w układzie matematycznym
   steps: [],             // lista zatwierdzonych przekształceń
   draft: {
-    type: 'translate',   // 'translate' | 'scale' | 'rotate' | 'reflectX' | 'reflectY'
+    type: null,          // null | 'translate' | 'scale' | 'rotate' | 'reflectX' | 'reflectY'
     tx: 0,
     ty: 0,
     sx: 1,
@@ -201,6 +201,15 @@ window.PaintTransform2DEditor = {
   },
 
   selectType(typeId) {
+    if (this.draft.type === typeId) {
+      // Ponowne kliknięcie odznacza przekształcenie — można oglądać figurę bez aktywnego formularza
+      this.draft.type = null;
+      this.draftActive = false;
+      this.pickingPivot = false;
+      this.syncUI();
+      this.updateAll();
+      return;
+    }
     this.draft.type = typeId;
     this.pickingPivot = false;
     // Wybór rodzaju włącza podgląd: dla odbić od razu widać efekt, dla pozostałych
@@ -228,16 +237,18 @@ window.PaintTransform2DEditor = {
 
   addStep() {
     // Dodajemy tylko to, co jest widoczne w podglądzie (zgodność z macierzą bieżącą)
-    if (!this.draftActive) return;
+    if (!this.draftActive || !this.draft.type) return;
     this.steps.push(this.snapshotDraft());
-    // Zerujemy bieżące suwaki po dodaniu do listy, aby podgląd nie dublował operacji
+    // Zerujemy bieżący formularz po dodaniu do listy, aby podgląd nie dublował operacji
+    this.draft.type = null;
     this.draft.tx = 0;
     this.draft.ty = 0;
     this.draft.sx = 1;
     this.draft.sy = 1;
     this.draft.angle = 0;
     this.draftActive = false;
-    this.syncDraftInputs();
+    this.pickingPivot = false;
+    this.syncUI();
     this.renderStepsList();
     this.updateAll();
   },
@@ -275,6 +286,7 @@ window.PaintTransform2DEditor = {
       this.vertices = preset.map((p) => ({ x: p.x, y: p.y }));
     }
     this.steps = [];
+    this.draft.type = null;
     this.draft.tx = 0;
     this.draft.ty = 0;
     this.draft.sx = 1;
@@ -284,8 +296,7 @@ window.PaintTransform2DEditor = {
     this.draft.py = 0;
     this.draftActive = false;
     this.pickingPivot = false;
-    this.syncDraftInputs();
-    this.syncPivotButton();
+    this.syncUI();
     this.renderStepsList();
     this.renderVerticesTable();
     this.updateAll();
@@ -723,6 +734,7 @@ window.PaintTransform2DEditor = {
     ctx.setLineDash([]);
 
     // Wierzchołki i etykiety
+    if (opts.noLabels) return;
     ctx.font = `600 ${Math.round(11 * scale)}px ui-monospace, monospace`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
@@ -777,8 +789,20 @@ window.PaintTransform2DEditor = {
       prefix: 'P'
     });
 
-    // 2. Wynik przekształcenia (liczony od oryginału)
-    const { preview } = this.getMatrices();
+    const { composed, preview } = this.getMatrices();
+
+    // 2. Stan po dotychczasowej liście (przed bieżącym krokiem podglądu) — błękitny obrys
+    if (this.steps.length > 0 && this.draftActive && this.draft.type) {
+      const beforeDraft = window.PaintTransform2D.applyToPoints(composed, this.vertices);
+      this.drawPolygon(ctx, beforeDraft, w, h, scale, {
+        stroke: '#38bdf8',
+        fill: null,
+        dashed: true,
+        noLabels: true
+      });
+    }
+
+    // 3. Wynik przekształcenia (liczony od oryginału)
     const transformed = window.PaintTransform2D.applyToPoints(preview, this.vertices);
     this.drawPolygon(ctx, transformed, w, h, scale, {
       stroke: '#7c3aed',
@@ -787,7 +811,7 @@ window.PaintTransform2DEditor = {
       prefix: 'P′'
     });
 
-    // 3. Punkt odniesienia (dla skalowania i obrotu)
+    // 4. Punkt odniesienia (dla skalowania i obrotu)
     this.drawPivot(ctx, w, h, scale);
   }
 };
