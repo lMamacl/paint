@@ -672,6 +672,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-color: var(--border-light);
 }
 
+.btn-full:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* ==========================================================================
    DOLNY PASEK STANU (STATUSBAR)
    ========================================================================== */

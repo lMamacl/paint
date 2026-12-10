@@ -30,7 +30,10 @@ window.PaintTransform2DEditor = {
     px: 0,
     py: 0
   },
-  draftActive: false,    // czy bieżący formularz ma być doliczany jako podgląd na żywo
+  // Czy bieżący formularz jest doliczany jako podgląd na żywo. Gdy false, macierz bieżąca
+  // wyświetlana jest jako I, a „Dodaj do listy” jest nieaktywne — UI zawsze pokazuje dokładnie
+  // to, co widać w podglądzie i co zostanie dodane do listy.
+  draftActive: false,
   pickingPivot: false,
   draggingPivot: false,
   wasActive: false,
@@ -75,7 +78,9 @@ window.PaintTransform2DEditor = {
 
       stepsList: document.getElementById('t2d-steps-list'),
       currentMatrix: document.getElementById('t2d-current-matrix'),
-      totalMatrix: document.getElementById('t2d-total-matrix')
+      currentCaption: document.getElementById('t2d-current-caption'),
+      totalMatrix: document.getElementById('t2d-total-matrix'),
+      totalLabel: document.getElementById('t2d-total-label')
     };
     if (!this.els.section) return;
 
@@ -198,9 +203,9 @@ window.PaintTransform2DEditor = {
   selectType(typeId) {
     this.draft.type = typeId;
     this.pickingPivot = false;
-    if (typeId === 'reflectX' || typeId === 'reflectY') {
-      this.draftActive = true;
-    }
+    // Wybór rodzaju włącza podgląd: dla odbić od razu widać efekt, dla pozostałych
+    // przekształceń (parametry neutralne) macierz jest jednostkowa aż do zmiany parametru.
+    this.draftActive = true;
     this.syncUI();
     this.updateAll();
   },
@@ -222,6 +227,8 @@ window.PaintTransform2DEditor = {
   },
 
   addStep() {
+    // Dodajemy tylko to, co jest widoczne w podglądzie (zgodność z macierzą bieżącą)
+    if (!this.draftActive) return;
     this.steps.push(this.snapshotDraft());
     // Zerujemy bieżące suwaki po dodaniu do listy, aby podgląd nie dublował operacji
     this.draft.tx = 0;
@@ -260,6 +267,13 @@ window.PaintTransform2DEditor = {
   },
 
   resetAll() {
+    // Powrót do figury początkowej: trójkąt i prostokąt odzyskują wierzchołki wzorcowe
+    // (także po ręcznej edycji w tabeli). Własny wielokąt zachowuje wskazane wierzchołki,
+    // bo to one są jego figurą początkową.
+    const preset = window.PaintTransform2D.PRESETS[this.shape];
+    if (preset) {
+      this.vertices = preset.map((p) => ({ x: p.x, y: p.y }));
+    }
     this.steps = [];
     this.draft.tx = 0;
     this.draft.ty = 0;
@@ -273,6 +287,7 @@ window.PaintTransform2DEditor = {
     this.syncDraftInputs();
     this.syncPivotButton();
     this.renderStepsList();
+    this.renderVerticesTable();
     this.updateAll();
   },
 
@@ -357,8 +372,18 @@ window.PaintTransform2DEditor = {
 
   updateMatricesUI() {
     const { current, preview } = this.getMatrices();
-    this.renderMatrixGrid(this.els.currentMatrix, current);
+    const shownCurrent = this.draftActive ? current : window.PaintTransform2D.identity();
+    this.renderMatrixGrid(this.els.currentMatrix, shownCurrent);
+    if (this.els.currentCaption) this.els.currentCaption.hidden = this.draftActive;
+
     this.renderMatrixGrid(this.els.totalMatrix, preview);
+    if (this.els.totalLabel) {
+      this.els.totalLabel.textContent = this.draftActive
+        ? 'Macierz wypadkowa 3×3 (lista + podgląd)'
+        : 'Macierz wypadkowa 3×3 (lista)';
+    }
+
+    this.els.addStepBtn.disabled = !this.draftActive;
     this.els.undoStepBtn.disabled = this.steps.length === 0;
   },
 
@@ -542,7 +567,7 @@ window.PaintTransform2DEditor = {
       }
     }
 
-    // 3. Własny wielokąt: LPM dodaje wierzchołek, PPM usuwa ostatni/trafiony
+    // 3. Własny wielokąt: LPM dodaje wierzchołek, PPM usuwa trafiony (a gdy brak trafienia — ostatni)
     if (this.shape === 'custom') {
       if (e.button === 0) {
         this.vertices.push({ x: Math.round(mathPt.x), y: Math.round(mathPt.y) });
@@ -558,11 +583,10 @@ window.PaintTransform2DEditor = {
             break;
           }
         }
-        if (hit >= 0) {
-          this.vertices.splice(hit, 1);
-          this.renderVerticesTable();
-          this.redraw();
-        }
+        if (hit < 0) hit = this.vertices.length - 1;
+        this.vertices.splice(hit, 1);
+        this.renderVerticesTable();
+        this.redraw();
       }
     }
   },

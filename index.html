@@ -328,7 +328,7 @@
             <button type="button" class="btn-mini" data-t2d-shape="rectangle">Prostokąt</button>
             <button type="button" class="btn-mini" data-t2d-shape="custom">Własny</button>
           </div>
-          <div id="t2d-custom-hint" class="t2d-hint" hidden>Kliknij LPM na kanwie, aby dodać wierzchołki (PPM usuwa).</div>
+          <div id="t2d-custom-hint" class="t2d-hint" hidden>Kliknij LPM na kanwie, aby dodać wierzchołek. PPM usuwa wskazany wierzchołek, a gdy żaden nie jest trafiony – ostatni.</div>
 
           <div class="t2d-sublabel">Rodzaj przekształcenia</div>
           <div class="adj-ops" role="group" aria-label="Rodzaj przekształcenia 2D">
@@ -393,10 +393,10 @@
           </div>
 
           <div class="t2d-actions">
-            <button type="button" id="btn-t2d-add-step" class="btn-full btn-primary">Dodaj do listy</button>
+            <button type="button" id="btn-t2d-add-step" class="btn-full btn-primary" title="Dodaj bieżące przekształcenie (widoczne w podglądzie) na koniec listy">Dodaj do listy</button>
             <div class="t2d-btn-row-2">
-              <button type="button" id="btn-t2d-undo-step" class="btn-full" disabled>Cofnij</button>
-              <button type="button" id="btn-t2d-reset" class="btn-full">Resetuj</button>
+              <button type="button" id="btn-t2d-undo-step" class="btn-full" disabled title="Usuń ostatnie przekształcenie z listy">Cofnij</button>
+              <button type="button" id="btn-t2d-reset" class="btn-full" title="Wyczyść listę i parametry; trójkąt i prostokąt wracają do wierzchołków początkowych (własny wielokąt zachowuje wskazane wierzchołki)">Resetuj</button>
             </div>
           </div>
 
@@ -407,9 +407,10 @@
             <div>
               <div class="t2d-sublabel">Macierz bieżąca 3×3</div>
               <div id="t2d-current-matrix" class="t2d-matrix-grid"></div>
+              <div id="t2d-current-caption" class="t2d-hint" hidden>Brak podglądu (I). Zmień parametr lub wybierz rodzaj przekształcenia.</div>
             </div>
             <div>
-              <div class="t2d-sublabel">Macierz wypadkowa 3×3</div>
+              <div id="t2d-total-label" class="t2d-sublabel">Macierz wypadkowa 3×3 (lista)</div>
               <div id="t2d-total-matrix" class="t2d-matrix-grid"></div>
             </div>
           </div>
@@ -972,5 +973,5 @@
   <script src="js/transform2dEditor.js"></script>
   <script src="js/ui.js"></script>
   <script src="app.js"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a60a084f0c832761',t:'MTc5NTcwODA1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a60a084f0c832761',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
