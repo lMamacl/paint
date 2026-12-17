@@ -314,6 +314,35 @@
             </div>
           </div>
         </section>
+
+        <!-- DOLNY PANEL MORFOLOGII (Ćwiczenie 9): wejście binarne i wynik obok siebie -->
+        <section id="morph-dock" class="hist-dock morph-dock" aria-label="Podgląd operacji morfologicznych" hidden>
+          <div class="hist-dock-bar">
+            <div class="hist-dock-left">
+              <span class="hist-chart-title">Morfologia (obok siebie)</span>
+              <span id="morph-dock-info" class="hist-hover"></span>
+            </div>
+            <button type="button" id="btn-morph-close" class="btn-mini hist-close-btn" title="Ukryj panel morfologii" aria-label="Ukryj panel morfologii">×</button>
+          </div>
+
+          <div class="hist-dock-charts">
+            <div class="hist-chart-card">
+              <div class="hist-chart-head">
+                <span class="hist-chart-title">Wejście (binarne)</span>
+                <span id="morph-stats-in" class="hist-stats"></span>
+              </div>
+              <canvas id="morph-canvas-in" class="morph-canvas" aria-label="Obraz wejściowy binarny"></canvas>
+            </div>
+
+            <div class="hist-chart-card">
+              <div class="hist-chart-head">
+                <span class="hist-chart-title hist-chart-title-after">Wynik</span>
+                <span id="morph-stats-out" class="hist-stats"></span>
+              </div>
+              <canvas id="morph-canvas-out" class="morph-canvas" aria-label="Wynik operacji morfologicznej"></canvas>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- PRAWY PANEL BOCZNY (KOLORY + ROZMIAR) -->
@@ -651,6 +680,61 @@
           </div>
         </div>
 
+        <!-- Operatory morfologiczne (Ćwiczenie 9) -->
+        <div class="sidebar-section" id="section-morphology">
+          <div class="sidebar-header hist-header-row">
+            <span>Morfologia</span>
+            <button type="button" id="btn-morph-dock" class="btn-mini hist-toggle-btn" aria-pressed="false" title="Pokaż / ukryj panel porównawczy pod kanwą">Panel</button>
+          </div>
+
+          <div class="adj-ops" role="group" aria-label="Operator morfologiczny">
+            <button type="button" class="btn-mini" data-morph-op="erode" title="Erozja: kurczy białe obiekty">Erozja</button>
+            <button type="button" class="btn-mini" data-morph-op="dilate" title="Dylatacja: powiększa białe obiekty">Dylatacja</button>
+            <button type="button" class="btn-mini" data-morph-op="open" title="Otwarcie: k erozji, potem k dylatacji (usuwa plamki)">Otwarcie</button>
+            <button type="button" class="btn-mini" data-morph-op="close" title="Zamknięcie: k dylatacji, potem k erozji (wypełnia dziury)">Zamknięcie</button>
+            <button type="button" class="btn-mini" data-morph-op="gradient" title="Gradient morfologiczny: dylatacja minus erozja (kontur)">Gradient</button>
+          </div>
+
+          <div id="morph-controls" class="adj-controls" hidden>
+            <div class="t2d-sublabel">Binaryzacja wejścia (białe = obiekt)</div>
+            <div class="t2d-btn-row-2" role="group" aria-label="Metoda progu binaryzacji">
+              <button type="button" id="btn-morph-otsu" class="btn-mini active" data-morph-thresh="otsu">Otsu (128)</button>
+              <button type="button" class="btn-mini" data-morph-thresh="manual">Ręczny</button>
+            </div>
+            <div id="morph-thresh-slider-box" class="adj-slider-box" hidden>
+              <div class="adj-row">
+                <label class="adj-label" for="morph-thresh-slider">Próg (T)</label>
+                <input type="number" id="morph-thresh-num" class="input-number cm-number" min="0" max="255" step="1" value="128">
+              </div>
+              <input type="range" id="morph-thresh-slider" class="adj-range" min="0" max="255" step="1" value="128">
+            </div>
+            <label class="morph-check-row">
+              <input type="checkbox" id="morph-invert">
+              <span>Odwróć (ciemne obiekty → białe)</span>
+            </label>
+
+            <div class="t2d-sublabel">Element strukturalny (środek w ramce)</div>
+            <div class="adj-ops morph-se-btns" role="group" aria-label="Wybór elementu strukturalnego">
+              <button type="button" class="btn-mini active" data-morph-se="square3">Kw. 3×3</button>
+              <button type="button" class="btn-mini" data-morph-se="cross3">Krzyż 3×3</button>
+              <button type="button" class="btn-mini" data-morph-se="square5">Kw. 5×5</button>
+              <button type="button" class="btn-mini" data-morph-se="custom3">Własny 3×3</button>
+              <button type="button" class="btn-mini" data-morph-se="custom5">Własny 5×5</button>
+            </div>
+            <div id="morph-se-grid" class="morph-se-grid" role="group" aria-label="Siatka elementu strukturalnego"></div>
+
+            <div class="adj-slider-box">
+              <div class="adj-row">
+                <label class="adj-label" for="morph-iter-slider">Iteracje (k)</label>
+                <input type="number" id="morph-iter-num" class="input-number cm-number" min="1" max="10" step="1" value="1">
+              </div>
+              <input type="range" id="morph-iter-slider" class="adj-range" min="1" max="10" step="1" value="1">
+            </div>
+
+            <button type="button" id="btn-morph-reset" class="btn-full" title="Wróć do początkowego obrazu binarnego z pkt 1">Resetuj obraz binarny</button>
+          </div>
+        </div>
+
         <!-- Sekcja zmiany rozmiaru kanwy -->
         <div class="sidebar-section">
           <div class="sidebar-header">Rozmiar kanwy</div>
@@ -971,6 +1055,8 @@
   <script src="js/bezierEditor.js"></script>
   <script src="js/transform2d.js"></script>
   <script src="js/transform2dEditor.js"></script>
+  <script src="js/morphology.js"></script>
+  <script src="js/morphologyPanel.js"></script>
   <script src="js/ui.js"></script>
   <script src="app.js"></script>
 </body>

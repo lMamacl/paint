@@ -136,6 +136,10 @@ window.PaintCompareView = {
 
   apply() {
     if (!this.active || !this.previewImage) return;
+    if (this.owner === 'morphology' && window.PaintMorphologyPanel) {
+      window.PaintMorphologyPanel.applyStep();
+      return;
+    }
     const { mainCanvas, mainCtx, history } = window.PaintCanvas;
     const full = window.PaintRect.full(mainCanvas.width, mainCanvas.height);
     history.begin(mainCtx, full, this.baseImage);

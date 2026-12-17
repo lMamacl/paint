@@ -46,6 +46,9 @@ window.PaintUI = {
 
     // Ćwiczenie 8: przekształcenia geometryczne 2D (macierze jednorodne 3×3)
     if (window.PaintTransform2DEditor) window.PaintTransform2DEditor.init();
+
+    // Ćwiczenie 9: operatory morfologiczne na obrazach binarnych
+    if (window.PaintMorphologyPanel) window.PaintMorphologyPanel.init();
   },
 
   /**

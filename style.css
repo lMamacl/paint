@@ -1976,3 +1976,72 @@ input[type="range"].adj-range {
   height: 20px;
   padding: 0;
 }
+
+/* Operatory morfologiczne (Ćwiczenie 9) */
+.morph-canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: #0e0e11;
+}
+
+.morph-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+#section-morphology .t2d-btn-row-2 .btn-mini {
+  width: 100%;
+  height: 26px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#section-morphology .t2d-btn-row-2 .btn-mini.active {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: var(--accent-primary);
+  color: #f5f3ff;
+}
+
+.morph-se-grid {
+  display: grid;
+  gap: 4px;
+  width: fit-content;
+  margin: 4px auto;
+}
+
+.morph-se-cell {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text-dim);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.morph-se-cell:disabled {
+  cursor: default;
+}
+
+.morph-se-cell.on {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: var(--accent-primary);
+  color: #f5f3ff;
+}
+
+.morph-se-cell.center {
+  box-shadow: inset 0 0 0 2px #f59e0b;
+}
