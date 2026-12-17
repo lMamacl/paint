@@ -158,6 +158,10 @@ window.PaintCompareView = {
   },
 
   cancel() {
+    if (this.owner === 'morphology' && window.PaintMorphologyPanel && !window.PaintMorphologyPanel.ownCancel) {
+      window.PaintMorphologyPanel.cancelSession();
+      return;
+    }
     this.mode = 'color';
     this.grayMethod = 'luma';
     this.channel = null;
@@ -198,10 +202,11 @@ window.PaintCompareView = {
     const grayControls = document.getElementById('image-gray-controls');
     const bar = document.getElementById('preview-bar');
     const barLabel = document.getElementById('preview-bar-label');
-    if (applyButton) applyButton.disabled = !this.active;
-    if (cancelButton) cancelButton.disabled = !this.active;
-    if (bar) bar.hidden = !this.active;
-    if (barLabel) barLabel.textContent = this.active ? `Podgląd: ${this.label()}` : '';
+    const showBar = this.active && this.owner !== 'morphology';
+    if (applyButton) applyButton.disabled = !showBar;
+    if (cancelButton) cancelButton.disabled = !showBar;
+    if (bar) bar.hidden = !showBar;
+    if (barLabel) barLabel.textContent = showBar ? `Podgląd: ${this.label()}` : '';
     if (channelControls) channelControls.hidden = this.mode !== 'color';
     if (grayControls) grayControls.hidden = this.mode !== 'gray';
 

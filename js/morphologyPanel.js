@@ -50,6 +50,7 @@ window.PaintMorphologyPanel = {
   inputMask: null,          // aktualny obraz wejściowy morfologii (aktualizowany przez „Zastosuj”)
   resultMask: null,         // wynik bieżącej operacji
   inputModified: false,     // wejście różni się od baseMask (zastosowano kroki)
+  pendingInput: false,      // zmieniono binaryzację/odwrócenie i podgląd czeka na Zastosuj
   canvasIsBinary: false,    // kanwa zawiera obraz binarny zapisany/odczytany przez panel
   applying: false,          // blokada odświeżania podczas własnego zapisu na kanwę
   ownCancel: false,         // własne zamknięcie podglądu bez kasowania wybranego operatora
@@ -82,6 +83,8 @@ window.PaintMorphologyPanel = {
       iterSlider: document.getElementById('morph-iter-slider'),
       iterNum: document.getElementById('morph-iter-num'),
 
+      applyBtn: document.getElementById('btn-morph-apply'),
+      cancelBtn: document.getElementById('btn-morph-cancel'),
       resetBtn: document.getElementById('btn-morph-reset')
     };
     if (!this.els.dock || !this.els.controls) return;
@@ -121,7 +124,7 @@ window.PaintMorphologyPanel = {
     });
     this.els.invertCheck.addEventListener('change', () => {
       this.invert = this.els.invertCheck.checked;
-      this.onBinarizationChanged();
+      this.onInvertChanged();
     });
 
     // Element strukturalny
@@ -146,7 +149,9 @@ window.PaintMorphologyPanel = {
       this.els.iterNum.value = String(this.iterations);
     });
 
-    // Przycisk Resetuj (Zastosuj i Anuluj obsługuje wspólny pasek #preview-bar)
+    // Przyciski Zastosuj / Anuluj / Resetuj (Zastosuj i Anuluj działają też ze wspólnego #preview-bar)
+    if (this.els.applyBtn) this.els.applyBtn.addEventListener('click', () => this.applyStep());
+    if (this.els.cancelBtn) this.els.cancelBtn.addEventListener('click', () => this.cancelSession());
     this.els.resetBtn.addEventListener('click', () => this.resetToBase());
 
     // Reakcja na zmiany dokumentu i sesji podglądu
@@ -159,8 +164,9 @@ window.PaintMorphologyPanel = {
     window.addEventListener('paint:previewstate', (e) => {
       if (this.ownCancel) return;
       const own = e.detail && e.detail.active && e.detail.owner === 'morphology';
-      if (!own && this.op) {
+      if (!own && (this.op || this.pendingInput)) {
         this.op = null;
+        this.pendingInput = false;
         this.resultMask = this.inputMask ? this.inputMask.slice() : null;
         this.syncUI();
         this.drawDock();
@@ -206,10 +212,9 @@ window.PaintMorphologyPanel = {
       }
       this.refreshSourceFromCanvas();
     } else {
-      if (this.op && window.PaintCompareView && window.PaintCompareView.owner === 'morphology') {
-        window.PaintCompareView.cancel();
-      }
+      this.hidePreview();
       this.op = null;
+      this.pendingInput = false;
     }
 
     this.syncUI();
@@ -229,6 +234,9 @@ window.PaintMorphologyPanel = {
     this.height = mainCanvas.height;
     this.sourceImage = mainCtx.getImageData(0, 0, this.width, this.height);
     this.canvasIsBinary = false;
+    this.invert = false;
+    this.pendingInput = false;
+    if (this.els.invertCheck) this.els.invertCheck.checked = false;
 
     const hist = H.computeHistograms(this.sourceImage);
     const st = H.stats(hist.gray, hist.total);
@@ -282,6 +290,7 @@ window.PaintMorphologyPanel = {
       this.inputMask = mask;
       this.inputModified = !M.masksEqual(mask, this.baseMask);
     }
+    this.pendingInput = false;
     this.recompute();
   },
 
@@ -294,14 +303,36 @@ window.PaintMorphologyPanel = {
     this.inputModified = false;
   },
 
-  /** Zmiana progu / trybu / odwrócenia: nowy obraz z punktu 1 staje się wejściem. */
+  /**
+   * Przełączenie „Odwróć”:
+   *  - przed pierwszym „Zastosuj” odwraca obraz z punktu 1,
+   *  - po „Zastosuj” odwraca bieżące wejście (zachowując zastosowane operacje morfologiczne)
+   *    oraz pokazuje podgląd na kanwie, aby można było zatwierdzić odwrócony obraz.
+   */
+  onInvertChanged() {
+    if (!this.sourceImage) return;
+    const M = window.PaintMorphology;
+    const t = this.threshMode === 'otsu' ? this.otsuValue : this.manualThreshold;
+    this.baseMask = M.toBinaryMask(this.sourceImage, t, this.invert);
+    if (this.inputModified && this.inputMask) {
+      this.inputMask = M.invertMask(this.inputMask);
+    } else {
+      this.inputMask = this.baseMask.slice();
+    }
+    this.pendingInput = true;
+    this.syncUI();
+    this.scheduleRecompute();
+  },
+
+  /** Zmiana progu / trybu: nowy obraz z punktu 1 staje się wejściem. */
   onBinarizationChanged() {
     const hadAppliedSteps = this.inputModified;
     this.rebuildBaseMask();
+    this.pendingInput = true;
     this.syncUI();
     this.scheduleRecompute();
     if (hadAppliedSteps && window.PaintUI && window.PaintUI.showToast) {
-      window.PaintUI.showToast('Zmieniono binaryzację — wejście wróciło do obrazu z pkt 1. Kanwa nadal zawiera zastosowany wynik (użyj „Resetuj”, aby go zastąpić).');
+      window.PaintUI.showToast('Zmieniono próg binaryzacji — wejście wróciło do obrazu z pkt 1 (kliknij „Zastosuj” lub „Resetuj”, aby zaktualizować kanwę).');
     }
   },
 
@@ -406,21 +437,26 @@ window.PaintMorphologyPanel = {
     }
   },
 
-  /** „Zastosuj” (ze wspólnego #preview-bar): utrwala wynik na kanwie i ustawia go jako nowe wejście. */
+  canApply() {
+    if (!this.resultMask) return false;
+    if (this.op) return !this.seEmpty;
+    return this.pendingInput;
+  },
+
+  /** „Zastosuj”: utrwala wynik na kanwie i ustawia go jako nowe wejście. */
   applyStep() {
-    if (!this.resultMask || !this.op || this.seEmpty) return;
-    const label = this.opLabel();
+    if (!this.canApply()) return;
+    const label = this.op ? this.opLabel() : (this.invert ? 'Odwrócenie obrazu binarnego' : 'Obraz binarny');
     const applied = this.resultMask.slice();
 
     const changed = this.commitMaskToCanvas(applied);
     this.inputMask = applied;
     this.resultMask = applied.slice();
     this.inputModified = !window.PaintMorphology.masksEqual(applied, this.baseMask);
+    this.pendingInput = false;
     this.op = null;
 
-    if (window.PaintCompareView && window.PaintCompareView.owner === 'morphology') {
-      window.PaintCompareView.cancel();
-    }
+    this.hidePreview();
     this.syncUI();
     this.drawDock();
     if (window.PaintUI) {
@@ -433,15 +469,63 @@ window.PaintMorphologyPanel = {
     }
   },
 
-  /** „Anuluj”: odrzuca bieżącą operację i zamyka podgląd na nakładce. */
+  /** Wyłącza sam wybrany operator (np. ponowne kliknięcie jego przycisku), bez zamykania panelu. */
   cancelOp() {
     this.op = null;
     this.resultMask = this.inputMask ? this.inputMask.slice() : null;
-    if (window.PaintCompareView && window.PaintCompareView.owner === 'morphology') {
-      window.PaintCompareView.cancel();
+    if (this.pendingInput) {
+      this.recompute();
+      return;
     }
+    this.hidePreview();
     this.syncUI();
     this.drawDock();
+  },
+
+  /** „Anuluj”: anuluje sesję morfologii — odrzuca podgląd, przywraca obraz sprzed sesji i zamyka panel. */
+  cancelSession() {
+    if (this.rafId) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.hidePreview();
+
+    let restored = false;
+    if (this.sourceImage && window.PaintCanvas && window.PaintCanvas.mainCtx) {
+      const { mainCanvas, mainCtx, history } = window.PaintCanvas;
+      if (mainCanvas.width === this.sourceImage.width && mainCanvas.height === this.sourceImage.height) {
+        const current = mainCtx.getImageData(0, 0, mainCanvas.width, mainCanvas.height);
+        if (!window.PaintMorphology.imagesEqual(current, this.sourceImage)) {
+          const full = window.PaintRect.full(mainCanvas.width, mainCanvas.height);
+          this.applying = true;
+          try {
+            history.begin(mainCtx, full);
+            mainCtx.putImageData(this.sourceImage, 0, 0);
+            restored = history.commit(mainCtx);
+          } finally {
+            this.applying = false;
+          }
+        }
+      }
+    }
+
+    this.op = null;
+    this.pendingInput = false;
+    this.inputModified = false;
+    this.canvasIsBinary = false;
+    this.openDock = false;
+    this.els.dock.hidden = true;
+    this.els.controls.hidden = true;
+    this.syncUI();
+
+    if (window.PaintUI) {
+      if (window.PaintUI.refreshPixelReadout) window.PaintUI.refreshPixelReadout();
+      if (window.PaintUI.showToast) {
+        window.PaintUI.showToast(restored
+          ? 'Anulowano morfologię — przywrócono obraz sprzed rozpoczęcia sesji.'
+          : 'Anulowano morfologię.');
+      }
+    }
   },
 
   /** „Resetuj”: wraca do początkowego obrazu binarnego z punktu 1 (w panelu i na kanwie). */
@@ -450,6 +534,7 @@ window.PaintMorphologyPanel = {
     this.commitMaskToCanvas(this.baseMask);
     this.inputMask = this.baseMask.slice();
     this.inputModified = false;
+    this.pendingInput = false;
     this.recompute();
     if (window.PaintUI && window.PaintUI.showToast) {
       window.PaintUI.showToast('Przywrócono początkowy obraz binarny.');
@@ -480,10 +565,15 @@ window.PaintMorphologyPanel = {
       this.resultMask = M.apply(this.op, this.inputMask, this.width, this.height, this.seSize, this.seGrid, this.iterations);
       const previewImg = M.maskToImageData(this.resultMask, this.width, this.height);
       window.PaintCompareView.showImage(previewImg, this.opLabel(), this.sourceImage, 'morphology');
+    } else if (!this.op && this.pendingInput) {
+      this.resultMask = this.inputMask.slice();
+      const previewImg = M.maskToImageData(this.resultMask, this.width, this.height);
+      const label = this.invert ? 'Obraz binarny (odwrócony)' : 'Obraz binarny';
+      window.PaintCompareView.showImage(previewImg, label, this.sourceImage, 'morphology');
     } else {
       // Brak operatora albo pusty element: wynik = wejście, bez podglądu (nie da się zastosować)
       this.resultMask = this.inputMask.slice();
-      if (this.op) this.hidePreview();
+      this.hidePreview();
     }
 
     this.drawDock();
@@ -579,5 +669,7 @@ window.PaintMorphologyPanel = {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
+
+    if (this.els.applyBtn) this.els.applyBtn.disabled = !this.canApply();
   }
 };

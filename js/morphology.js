@@ -136,6 +136,15 @@
     return true;
   }
 
+  /** Zwraca odwróconą kopię maski binarnej (0 ↔ 1). */
+  function invertMask(mask) {
+    const out = new Uint8Array(mask.length);
+    for (let i = 0; i < mask.length; i++) {
+      out[i] = mask[i] ? 0 : 1;
+    }
+    return out;
+  }
+
   /** Zlicza białe piksele (wartość 1) w masce binarnej. */
   function countWhite(mask) {
     let count = 0;
@@ -299,6 +308,7 @@
     toBinaryMask,
     maskToImageData,
     countWhite,
+    invertMask,
     maskFromBinaryImage,
     imagesEqual,
     masksEqual,

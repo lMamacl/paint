@@ -273,6 +273,13 @@ test('imagesEqual i masksEqual', () => {
   assert.equal(M.masksEqual(new Uint8Array([1]), new Uint8Array([1, 0])), false);
 });
 
+test('invertMask zwraca odwróconą kopię maski bez modyfikacji wejścia', () => {
+  const src = new Uint8Array([0, 1, 1, 0, 1]);
+  const inv = M.invertMask(src);
+  assert.deepEqual(Array.from(inv), [1, 0, 0, 1, 0]);
+  assert.deepEqual(Array.from(src), [0, 1, 1, 0, 1]);
+});
+
 test('toBinaryMask z odwróceniem i maskToImageData', () => {
   const data = new Uint8ClampedArray([
     0, 0, 0, 255,       // czarny (Y=0)
